@@ -140,7 +140,13 @@ let gameOver = false;
 const gates = [];
 const scorePopups = [];
 const mines = [];
+const switches = [];
+let barrierOpen = false;
 const GATE_SPACING = 340;
+
+function getBarrierX() {
+  return Math.max(200, width - 175);
+}
 
 function getGateSpeed() {
   return currentLevel === 2 ? 155 : 115;
@@ -201,6 +207,23 @@ function hideOverlay() {
   overlayEl.classList.add("hidden");
 }
 
+function initSwitches() {
+  switches.length = 0;
+  barrierOpen = false;
+  const count = currentLevel === 2 ? 2 : 1;
+  const barrierX = getBarrierX();
+  for (let i = 0; i < count; i++) {
+    const sx = 220 + ((barrierX - 280) * (i + 0.5)) / count;
+    const sy = i % 2 === 0 ? height - 95 : 130;
+    switches.push({
+      x: sx,
+      y: sy,
+      r: 20,
+      activated: false,
+    });
+  }
+}
+
 function resetGame(level = currentLevel) {
   currentLevel = level;
   score = 0;
@@ -225,6 +248,7 @@ function resetGame(level = currentLevel) {
   hideOverlay();
   initGates();
   initMines();
+  initSwitches();
 }
 
 function createGate(x) {
@@ -249,6 +273,7 @@ function initGates() {
 
 initGates();
 initMines();
+initSwitches();
 
 // Seaweed tufts along the seabed
 const seaweeds = Array.from({ length: 18 }, (_, i) => ({
@@ -474,6 +499,40 @@ function update(dt, time) {
     }
   }
 
+  // Check underwater switches & barrier gate
+  for (const sw of switches) {
+    if (!sw.activated && Math.hypot(sub.x - sw.x, sub.y - sw.y) < sw.r + 24) {
+      sw.activated = true;
+      scorePopups.push({
+        x: sw.x,
+        y: sw.y - 26,
+        alpha: 1,
+        text: "SWITCH ON!",
+      });
+    }
+  }
+  if (!barrierOpen && switches.length > 0 && switches.every((s) => s.activated)) {
+    barrierOpen = true;
+    scorePopups.push({
+      x: getBarrierX(),
+      y: height * 0.45,
+      alpha: 1,
+      text: "PATH UNLOCKED!",
+    });
+  }
+
+  // Block submarine at barrier if locked
+  const barrierX = getBarrierX();
+  if (!barrierOpen && Math.abs(sub.x - barrierX) < 36) {
+    if (sub.x < barrierX) {
+      sub.x = barrierX - 36;
+      sub.vx = Math.min(0, sub.vx);
+    } else {
+      sub.x = barrierX + 36;
+      sub.vx = Math.max(0, sub.vx);
+    }
+  }
+
   // Check finish point
   const finish = getFinishPoint();
   if (Math.hypot(sub.x - finish.x, sub.y - finish.y) < finish.r + 22) {
@@ -610,13 +669,74 @@ function drawGates() {
     ctx.stroke();
   }
 
-  // Floating +1 popups
+  // Floating popups
   ctx.font = "bold 18px system-ui, sans-serif";
   ctx.textAlign = "center";
   for (const p of scorePopups) {
     ctx.fillStyle = `rgba(255, 225, 110, ${p.alpha})`;
-    ctx.fillText("+1", p.x, p.y);
+    ctx.fillText(p.text || "+1", p.x, p.y);
   }
+  ctx.restore();
+}
+
+function drawSwitchesAndBarrier(time) {
+  ctx.save();
+
+  // Draw switches
+  for (const sw of switches) {
+    const color = sw.activated ? "#4ce0a0" : "#ff9f1c";
+    const glow = sw.activated ? "rgba(76, 224, 160, 0.35)" : "rgba(255, 159, 28, 0.35)";
+
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.r + 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#16384a";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e8f8ff";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(sw.activated ? "ACTIVE" : "SWITCH", sw.x, sw.y - sw.r - 8);
+  }
+
+  // Draw barrier gate
+  const bx = getBarrierX();
+  if (!barrierOpen) {
+    const pulse = 0.55 + 0.35 * Math.sin(time * 5);
+    ctx.strokeStyle = `rgba(255, 92, 92, ${pulse})`;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(bx, 0);
+    ctx.lineTo(bx, height - 40);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff8585";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LOCKED", bx, 28);
+  } else {
+    ctx.strokeStyle = "rgba(76, 224, 160, 0.25)";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(bx, 0);
+    ctx.lineTo(bx, height - 40);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   ctx.restore();
 }
 
@@ -793,6 +913,7 @@ function loop(now) {
   update(dt, time);
   drawBackground(time);
   drawGates();
+  drawSwitchesAndBarrier(time);
   drawFinishPoint(time);
   drawMines(time);
   drawPropBubbles();
