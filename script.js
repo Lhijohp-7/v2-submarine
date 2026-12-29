@@ -2,6 +2,7 @@ const canvas = document.getElementById("ocean");
 const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const healthEl = document.getElementById("health");
+const timerEl = document.getElementById("timer");
 
 let width = 0;
 let height = 0;
@@ -86,9 +87,10 @@ const ambientBubbles = Array.from({ length: 36 }, () => ({
 // Propeller bubbles
 const propBubbles = [];
 
-// Score, health & underwater gates
+// Score, health, timer & underwater gates
 let score = 0;
 let health = 100;
+let timeLeft = 60;
 let invulnTimer = 0;
 let gameOver = false;
 const gates = [];
@@ -122,6 +124,7 @@ function initMines() {
 function resetGame() {
   score = 0;
   health = 100;
+  timeLeft = 60;
   invulnTimer = 0;
   gameOver = false;
   sub.x = width * 0.5;
@@ -133,6 +136,8 @@ function resetGame() {
   scoreEl.textContent = "Score: 0";
   healthEl.textContent = "Health: 100";
   healthEl.style.color = "#7bf1a8";
+  timerEl.textContent = "Time: 60s";
+  timerEl.style.color = "#9be8ff";
   initGates();
   initMines();
 }
@@ -182,6 +187,16 @@ function spawnPropBubble() {
 
 function update(dt, time) {
   if (gameOver) return;
+
+  timeLeft = Math.max(0, timeLeft - dt);
+  timerEl.textContent = `Time: ${Math.ceil(timeLeft)}s`;
+  if (timeLeft <= 10) {
+    timerEl.style.color = "#ff6b6b";
+  }
+  if (timeLeft <= 0) {
+    gameOver = true;
+    return;
+  }
 
   if (invulnTimer > 0) {
     invulnTimer = Math.max(0, invulnTimer - dt);
@@ -623,7 +638,7 @@ function loop(now) {
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 36px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Game Over", width * 0.5, height * 0.46);
+    ctx.fillText(health <= 0 ? "Game Over" : "Time's Up!", width * 0.5, height * 0.46);
     ctx.font = "16px system-ui, sans-serif";
     ctx.fillStyle = "#d9f4ff";
     ctx.fillText(`Final Score: ${score}  •  Press R to Restart`, width * 0.5, height * 0.53);

@@ -48,6 +48,11 @@ canvas {
   color: #7bf1a8;
 }
 
+.hud .timer {
+  font-weight: 700;
+  color: #9be8ff;
+}
+
 .hud .divider {
   opacity: 0.45;
 }
