@@ -149,8 +149,10 @@ function initMission() {
     mission = { type: "gates", label: "Pass 4 Gates", target: 4, progress: 0, reward: 15, completed: false };
   } else if (currentLevel === 3) {
     mission = { type: "coins", label: "Collect 5 Coins", target: 5, progress: 0, reward: 20, completed: false };
-  } else {
+  } else if (currentLevel === 4) {
     mission = { type: "gates", label: "Pass 6 Gates", target: 6, progress: 0, reward: 25, completed: false };
+  } else {
+    mission = { type: "coins", label: "Collect 6 Coins", target: 6, progress: 0, reward: 35, completed: false };
   }
   missionHudEl.style.color = "#ffe8a3";
   missionHudEl.style.borderColor = "rgba(255, 209, 92, 0.35)";
@@ -307,12 +309,14 @@ const abyssSpores = Array.from({ length: 24 }, () => ({
 }));
 
 function getGateSpeed() {
+  if (currentLevel === 5) return 265;
   if (currentLevel === 4) return 235;
   if (currentLevel === 3) return 210;
   return currentLevel === 2 ? 155 : 115;
 }
 
 function getGateSpacing() {
+  if (currentLevel === 5) return 205;
   if (currentLevel === 4) return 225;
   return currentLevel === 3 ? 250 : 340;
 }
@@ -327,7 +331,7 @@ function getFinishPoint() {
 
 function initMines() {
   mines.length = 0;
-  const count = currentLevel === 4 ? 16 : currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
+  const count = currentLevel === 5 ? 19 : currentLevel === 4 ? 16 : currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
   const patterns = ["vertical", "horizontal", "circular", "figure8", "diagonal", "stationary"];
   const startX = Math.min(140, width * 0.2);
   const startY = height * 0.48;
@@ -345,7 +349,7 @@ function initMines() {
       attempts < 25
     );
     const pattern = patterns[i % patterns.length];
-    const speedScale = currentLevel === 4 ? 1.8 : currentLevel === 3 ? 1.6 : currentLevel === 2 ? 1.35 : 1;
+    const speedScale = currentLevel === 5 ? 2.0 : currentLevel === 4 ? 1.8 : currentLevel === 3 ? 1.6 : currentLevel === 2 ? 1.35 : 1;
     mines.push({
       baseX: mx,
       baseY: my,
@@ -376,7 +380,7 @@ function initCollectibles() {
   coins.length = 0;
   oxygenTanks.length = 0;
 
-  const coinCount = currentLevel === 4 ? 12 : currentLevel === 3 ? 10 : 7;
+  const coinCount = currentLevel === 5 ? 14 : currentLevel === 4 ? 12 : currentLevel === 3 ? 10 : 7;
   for (let i = 0; i < coinCount; i++) {
     coins.push({
       x: 160 + Math.random() * Math.max(120, width - 300),
@@ -387,7 +391,7 @@ function initCollectibles() {
     });
   }
 
-  const tankCount = currentLevel === 4 ? 5 : currentLevel === 3 ? 4 : 3;
+  const tankCount = currentLevel >= 4 ? 5 : currentLevel === 3 ? 4 : 3;
   for (let i = 0; i < tankCount; i++) {
     oxygenTanks.push({
       x: 200 + Math.random() * Math.max(120, width - 360),
@@ -454,13 +458,13 @@ function createGate(x, index = 0) {
   const midY = (minY + maxY) * 0.5;
   const offset = (index % 2 === 0 ? -1 : 1) * Math.min(95, (maxY - minY) * 0.32);
   const y = Math.max(minY, Math.min(maxY, midY + offset + (Math.random() - 0.5) * 40));
-  const moveScale = currentLevel === 4 ? 1.5 : currentLevel === 3 ? 1.35 : currentLevel === 2 ? 1.15 : 0.9;
+  const moveScale = currentLevel === 5 ? 1.7 : currentLevel === 4 ? 1.5 : currentLevel === 3 ? 1.35 : currentLevel === 2 ? 1.15 : 0.9;
   return {
     baseX: x,
     baseY: y,
     x,
     y,
-    gap: currentLevel === 4 ? 95 : currentLevel === 3 ? 105 : currentLevel === 2 ? 120 : 135,
+    gap: currentLevel === 5 ? 88 : currentLevel === 4 ? 95 : currentLevel === 3 ? 105 : currentLevel === 2 ? 120 : 135,
     passed: false,
     vAmp: (28 + Math.random() * 34) * moveScale,
     vSpeed: 1.4 + Math.random() * 1.1,
@@ -474,7 +478,7 @@ function createGate(x, index = 0) {
 function initGates() {
   gates.length = 0;
   const spacing = getGateSpacing();
-  const count = currentLevel === 4 ? 7 : currentLevel === 3 ? 6 : 4;
+  const count = currentLevel === 5 ? 8 : currentLevel === 4 ? 7 : currentLevel === 3 ? 6 : 4;
   const startX = Math.max(width * 0.55, 380);
   for (let i = 0; i < count; i++) {
     gates.push(createGate(startX + i * spacing, i));
@@ -871,10 +875,17 @@ function update(dt, time) {
         `Score: ${score}  •  Level 4 Unlocked!`,
         true
       );
-    } else {
+    } else if (currentLevel === 4) {
+      nextLevelBtn.textContent = "Play Level 5";
       showOverlay(
         "Level 4 Completed!",
-        `Master Explorer! Final Score: ${score}`,
+        `Score: ${score}  •  Level 5 Unlocked!`,
+        true
+      );
+    } else {
+      showOverlay(
+        "Level 5 Completed!",
+        `Ultimate Champion! Final Score: ${score}`,
         false
       );
     }
