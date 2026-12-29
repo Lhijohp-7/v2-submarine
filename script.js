@@ -152,6 +152,27 @@ function getBarrierX() {
   return Math.max(200, width - 175);
 }
 
+function getNarrowPaths() {
+  const gapH = currentLevel >= 3 ? 115 : 140;
+  const corridors = [
+    {
+      x: width * 0.32,
+      w: 54,
+      gapY: height * 0.36,
+      gapH,
+    },
+  ];
+  if (currentLevel >= 2) {
+    corridors.push({
+      x: width * 0.58,
+      w: 54,
+      gapY: height * 0.62,
+      gapH: gapH - 10,
+    });
+  }
+  return corridors;
+}
+
 function getPressureZones() {
   const zones = [
     {
@@ -382,17 +403,19 @@ function resetGame(level = currentLevel) {
   initCollectibles();
 }
 
-function createGate(x) {
+function createGate(x, index = 0) {
   const minY = 120;
   const maxY = Math.max(minY + 40, height - 150);
-  const y = minY + Math.random() * (maxY - minY);
+  const midY = (minY + maxY) * 0.5;
+  const offset = (index % 2 === 0 ? -1 : 1) * Math.min(95, (maxY - minY) * 0.32);
+  const y = Math.max(minY, Math.min(maxY, midY + offset + (Math.random() - 0.5) * 40));
   const moveScale = currentLevel === 4 ? 1.5 : currentLevel === 3 ? 1.35 : currentLevel === 2 ? 1.15 : 0.9;
   return {
     baseX: x,
     baseY: y,
     x,
     y,
-    gap: currentLevel === 4 ? 100 : currentLevel === 3 ? 110 : 135,
+    gap: currentLevel === 4 ? 95 : currentLevel === 3 ? 105 : currentLevel === 2 ? 120 : 135,
     passed: false,
     vAmp: (28 + Math.random() * 34) * moveScale,
     vSpeed: 1.4 + Math.random() * 1.1,
@@ -409,7 +432,7 @@ function initGates() {
   const count = currentLevel === 4 ? 7 : currentLevel === 3 ? 6 : 4;
   const startX = Math.max(width * 0.55, 380);
   for (let i = 0; i < count; i++) {
-    gates.push(createGate(startX + i * spacing));
+    gates.push(createGate(startX + i * spacing, i));
   }
 }
 
@@ -591,6 +614,25 @@ function update(dt, time) {
     b.alpha -= dt * 0.55;
     if (b.alpha <= 0) {
       propBubbles.splice(i, 1);
+    }
+  }
+
+  // Collide with narrow rocky path walls
+  for (const c of getNarrowPaths()) {
+    const halfGap = c.gapH * 0.5;
+    const topWallBottom = c.gapY - halfGap;
+    const bottomWallTop = c.gapY + halfGap;
+    const subHalfW = 34;
+    const subHalfH = 18;
+
+    if (sub.x + subHalfW > c.x && sub.x - subHalfW < c.x + c.w) {
+      if (sub.y - subHalfH < topWallBottom) {
+        sub.y = topWallBottom + subHalfH;
+        sub.vy = Math.max(0, sub.vy);
+      } else if (sub.y + subHalfH > bottomWallTop) {
+        sub.y = bottomWallTop - subHalfH;
+        sub.vy = Math.min(0, sub.vy);
+      }
     }
   }
 
@@ -872,6 +914,28 @@ function drawPropBubbles() {
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawNarrowPaths() {
+  ctx.save();
+  for (const c of getNarrowPaths()) {
+    const halfGap = c.gapH * 0.5;
+    const topH = Math.max(0, c.gapY - halfGap);
+    const bottomY = c.gapY + halfGap;
+
+    ctx.fillStyle = "#0e2f3f";
+    ctx.strokeStyle = "#1f566e";
+    ctx.lineWidth = 2;
+
+    // Top rock pillar
+    ctx.fillRect(c.x, 0, c.w, topH);
+    ctx.strokeRect(c.x, 0, c.w, topH);
+
+    // Bottom rock pillar
+    ctx.fillRect(c.x, bottomY, c.w, height - bottomY);
+    ctx.strokeRect(c.x, bottomY, c.w, height - bottomY);
   }
   ctx.restore();
 }
@@ -1307,6 +1371,7 @@ function loop(now) {
   drawBackground(time);
   drawPressureZones(time);
   drawCurrentZones(time);
+  drawNarrowPaths();
   drawGates();
   drawSwitchesAndBarrier(time);
   drawCollectibles(time);
