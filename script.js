@@ -152,6 +152,28 @@ function getBarrierX() {
   return Math.max(200, width - 175);
 }
 
+function getPressureZones() {
+  const zones = [
+    {
+      x: width * 0.16,
+      y: height * 0.64,
+      w: Math.max(150, width * 0.22),
+      h: Math.max(100, height * 0.24),
+      speedMult: 0.62,
+    },
+  ];
+  if (currentLevel >= 2) {
+    zones.push({
+      x: width * 0.62,
+      y: height * 0.62,
+      w: Math.max(150, width * 0.2),
+      h: Math.max(100, height * 0.24),
+      speedMult: 0.58,
+    });
+  }
+  return zones;
+}
+
 function getCurrentZones() {
   return [
     {
@@ -460,8 +482,18 @@ function update(dt, time) {
   }
 
   const boostMult = keys.boost ? 1.35 : 1;
-  const activeAccel = sub.accel * boostMult;
-  const activeMaxSpeed = sub.maxSpeed * boostMult;
+  let inPressureZone = false;
+  let pressureMult = 1;
+  for (const pz of getPressureZones()) {
+    if (sub.x >= pz.x && sub.x <= pz.x + pz.w && sub.y >= pz.y && sub.y <= pz.y + pz.h) {
+      inPressureZone = true;
+      pressureMult = pz.speedMult;
+      break;
+    }
+  }
+
+  const activeAccel = sub.accel * boostMult * pressureMult;
+  const activeMaxSpeed = sub.maxSpeed * boostMult * pressureMult;
 
   // Extra counter-thrust when reversing direction for snappy responsiveness
   const accelX = ax !== 0 && Math.sign(ax) !== Math.sign(sub.vx) ? activeAccel * 1.45 : activeAccel;
@@ -484,7 +516,8 @@ function update(dt, time) {
   }
 
   // Smooth water drag
-  const damping = Math.exp(-sub.drag * dt);
+  const activeDrag = inPressureZone ? sub.drag + 1.8 : sub.drag;
+  const damping = Math.exp(-activeDrag * dt);
   sub.vx *= damping;
   sub.vy *= damping;
 
@@ -839,6 +872,27 @@ function drawPropBubbles() {
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPressureZones(time) {
+  ctx.save();
+  for (const pz of getPressureZones()) {
+    const pulse = 0.14 + 0.08 * Math.sin(time * 4);
+    ctx.fillStyle = `rgba(255, 107, 107, ${pulse})`;
+    ctx.fillRect(pz.x, pz.y, pz.w, pz.h);
+
+    ctx.strokeStyle = "rgba(255, 135, 135, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.strokeRect(pz.x, pz.y, pz.w, pz.h);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#ffa8a8";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("⚠ HIGH PRESSURE • SLOW", pz.x + 8, pz.y + 16);
   }
   ctx.restore();
 }
@@ -1251,6 +1305,7 @@ function loop(now) {
 
   update(dt, time);
   drawBackground(time);
+  drawPressureZones(time);
   drawCurrentZones(time);
   drawGates();
   drawSwitchesAndBarrier(time);
