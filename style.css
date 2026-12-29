@@ -48,6 +48,11 @@ canvas {
   color: #7bf1a8;
 }
 
+.hud .oxygen {
+  font-weight: 700;
+  color: #74c0fc;
+}
+
 .hud .timer {
   font-weight: 700;
   color: #9be8ff;

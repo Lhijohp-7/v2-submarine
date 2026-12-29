@@ -2,6 +2,7 @@ const canvas = document.getElementById("ocean");
 const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const healthEl = document.getElementById("health");
+const oxygenEl = document.getElementById("oxygen");
 const timerEl = document.getElementById("timer");
 const levelEl = document.getElementById("level");
 const speedModeEl = document.getElementById("speed-mode");
@@ -134,6 +135,7 @@ let level2Unlocked = false;
 let levelCompleted = false;
 let score = 0;
 let health = 100;
+let oxygen = 100;
 let timeLeft = 60;
 let invulnTimer = 0;
 let gameOver = false;
@@ -228,6 +230,7 @@ function resetGame(level = currentLevel) {
   currentLevel = level;
   score = 0;
   health = 100;
+  oxygen = 100;
   timeLeft = 60;
   invulnTimer = 0;
   gameOver = false;
@@ -243,6 +246,8 @@ function resetGame(level = currentLevel) {
   scoreEl.textContent = "Score: 0";
   healthEl.textContent = "Health: 100";
   healthEl.style.color = "#7bf1a8";
+  oxygenEl.textContent = "Oxygen: 100%";
+  oxygenEl.style.color = "#74c0fc";
   timerEl.textContent = "Time: 60s";
   timerEl.style.color = "#9be8ff";
   hideOverlay();
@@ -306,6 +311,16 @@ function update(dt, time) {
   if (timeLeft <= 0) {
     gameOver = true;
     showOverlay("Time's Up!", `Score: ${score}`, false);
+    return;
+  }
+
+  const oxygenDrain = keys.boost ? 4.2 : 2.8;
+  oxygen = Math.max(0, oxygen - oxygenDrain * dt);
+  oxygenEl.textContent = `Oxygen: ${Math.ceil(oxygen)}%`;
+  oxygenEl.style.color = oxygen > 50 ? "#74c0fc" : oxygen > 25 ? "#ffd15c" : "#ff6b6b";
+  if (oxygen <= 0) {
+    gameOver = true;
+    showOverlay("Out of Oxygen!", `Score: ${score}`, false);
     return;
   }
 
