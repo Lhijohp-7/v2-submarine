@@ -3,6 +3,12 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const healthEl = document.getElementById("health");
 const timerEl = document.getElementById("timer");
+const levelEl = document.getElementById("level");
+const overlayEl = document.getElementById("overlay");
+const overlayTitleEl = document.getElementById("overlay-title");
+const overlaySubtitleEl = document.getElementById("overlay-subtitle");
+const restartBtn = document.getElementById("restart-btn");
+const nextLevelBtn = document.getElementById("next-level-btn");
 
 let width = 0;
 let height = 0;
@@ -52,13 +58,16 @@ function setKey(e, isDown) {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyR" && gameOver) {
-    resetGame();
+  if (e.code === "KeyR" && (gameOver || levelCompleted)) {
+    resetGame(currentLevel);
     return;
   }
   setKey(e, true);
 });
 window.addEventListener("keyup", (e) => setKey(e, false));
+
+restartBtn.addEventListener("click", () => resetGame(currentLevel));
+nextLevelBtn.addEventListener("click", () => resetGame(2));
 
 // Submarine state
 const sub = {
@@ -87,7 +96,10 @@ const ambientBubbles = Array.from({ length: 36 }, () => ({
 // Propeller bubbles
 const propBubbles = [];
 
-// Score, health, timer & underwater gates
+// Score, health, timer, level & underwater gates
+let currentLevel = 1;
+let level2Unlocked = false;
+let levelCompleted = false;
 let score = 0;
 let health = 100;
 let timeLeft = 60;
@@ -96,22 +108,38 @@ let gameOver = false;
 const gates = [];
 const scorePopups = [];
 const mines = [];
-const GATE_SPEED = 115;
 const GATE_SPACING = 340;
+
+function getGateSpeed() {
+  return currentLevel === 2 ? 155 : 115;
+}
+
+function getFinishPoint() {
+  return {
+    x: Math.max(240, width - 95),
+    y: height * 0.48,
+    r: 28,
+  };
+}
 
 function initMines() {
   mines.length = 0;
-  const count = 6;
-  const startX = width * 0.5;
+  const count = currentLevel === 2 ? 10 : 6;
+  const startX = width * 0.2;
   const startY = height * 0.48;
+  const finish = getFinishPoint();
   for (let i = 0; i < count; i++) {
     let mx, my;
     let attempts = 0;
     do {
-      mx = 110 + Math.random() * Math.max(100, width - 220);
+      mx = 150 + Math.random() * Math.max(120, width - 300);
       my = 90 + Math.random() * Math.max(100, height - 190);
       attempts++;
-    } while (Math.hypot(mx - startX, my - startY) < 160 && attempts < 20);
+    } while (
+      (Math.hypot(mx - startX, my - startY) < 150 ||
+        Math.hypot(mx - finish.x, my - finish.y) < 110) &&
+      attempts < 25
+    );
     mines.push({
       x: mx,
       y: my,
@@ -121,23 +149,39 @@ function initMines() {
   }
 }
 
-function resetGame() {
+function showOverlay(title, subtitle, showNextLevel) {
+  overlayTitleEl.textContent = title;
+  overlaySubtitleEl.textContent = subtitle;
+  nextLevelBtn.classList.toggle("hidden", !showNextLevel);
+  overlayEl.classList.remove("hidden");
+}
+
+function hideOverlay() {
+  overlayEl.classList.add("hidden");
+}
+
+function resetGame(level = currentLevel) {
+  currentLevel = level;
   score = 0;
   health = 100;
   timeLeft = 60;
   invulnTimer = 0;
   gameOver = false;
-  sub.x = width * 0.5;
+  levelCompleted = false;
+  sub.x = Math.min(140, width * 0.2);
   sub.y = height * 0.48;
   sub.vx = 0;
   sub.vy = 0;
   sub.tilt = 0;
+  sub.facing = 1;
   scorePopups.length = 0;
+  levelEl.textContent = `Level ${currentLevel}`;
   scoreEl.textContent = "Score: 0";
   healthEl.textContent = "Health: 100";
   healthEl.style.color = "#7bf1a8";
   timerEl.textContent = "Time: 60s";
   timerEl.style.color = "#9be8ff";
+  hideOverlay();
   initGates();
   initMines();
 }
@@ -186,7 +230,7 @@ function spawnPropBubble() {
 }
 
 function update(dt, time) {
-  if (gameOver) return;
+  if (gameOver || levelCompleted) return;
 
   timeLeft = Math.max(0, timeLeft - dt);
   timerEl.textContent = `Time: ${Math.ceil(timeLeft)}s`;
@@ -195,6 +239,7 @@ function update(dt, time) {
   }
   if (timeLeft <= 0) {
     gameOver = true;
+    showOverlay("Time's Up!", `Score: ${score}`, false);
     return;
   }
 
@@ -299,8 +344,9 @@ function update(dt, time) {
   }
 
   // Update underwater gates & check crossings
+  const gateSpeed = getGateSpeed();
   for (const gate of gates) {
-    gate.x -= GATE_SPEED * dt;
+    gate.x -= gateSpeed * dt;
 
     if (!gate.passed) {
       const halfGap = gate.gap * 0.5;
@@ -357,9 +403,30 @@ function update(dt, time) {
 
         if (health <= 0) {
           gameOver = true;
+          showOverlay("Game Over", `Score: ${score}`, false);
         }
         break;
       }
+    }
+  }
+
+  // Check finish point
+  const finish = getFinishPoint();
+  if (Math.hypot(sub.x - finish.x, sub.y - finish.y) < finish.r + 22) {
+    levelCompleted = true;
+    if (currentLevel === 1) {
+      level2Unlocked = true;
+      showOverlay(
+        "Level 1 Completed!",
+        `Score: ${score}  •  Level 2 Unlocked!`,
+        true
+      );
+    } else {
+      showOverlay(
+        "Level 2 Completed!",
+        `Final Score: ${score}`,
+        false
+      );
     }
   }
 }
@@ -486,6 +553,41 @@ function drawGates() {
     ctx.fillStyle = `rgba(255, 225, 110, ${p.alpha})`;
     ctx.fillText("+1", p.x, p.y);
   }
+  ctx.restore();
+}
+
+function drawFinishPoint(time) {
+  const finish = getFinishPoint();
+  const pulse = 1 + Math.sin(time * 4) * 0.08;
+  ctx.save();
+
+  // Outer beacon glow
+  const glow = ctx.createRadialGradient(
+    finish.x,
+    finish.y,
+    6,
+    finish.x,
+    finish.y,
+    finish.r * 1.8 * pulse
+  );
+  glow.addColorStop(0, "rgba(76, 224, 160, 0.55)");
+  glow.addColorStop(1, "rgba(76, 224, 160, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(finish.x, finish.y, finish.r * 1.8 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Finish ring
+  ctx.strokeStyle = "#4ce0a0";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(finish.x, finish.y, finish.r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#e8fff5";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("FINISH", finish.x, finish.y - finish.r - 10);
   ctx.restore();
 }
 
@@ -627,23 +729,10 @@ function loop(now) {
   update(dt, time);
   drawBackground(time);
   drawGates();
+  drawFinishPoint(time);
   drawMines(time);
   drawPropBubbles();
   drawSubmarine();
-
-  if (gameOver) {
-    ctx.save();
-    ctx.fillStyle = "rgba(3, 18, 30, 0.65)";
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 36px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(health <= 0 ? "Game Over" : "Time's Up!", width * 0.5, height * 0.46);
-    ctx.font = "16px system-ui, sans-serif";
-    ctx.fillStyle = "#d9f4ff";
-    ctx.fillText(`Final Score: ${score}  •  Press R to Restart`, width * 0.5, height * 0.53);
-    ctx.restore();
-  }
 
   requestAnimationFrame(loop);
 }

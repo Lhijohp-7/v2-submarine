@@ -9,6 +9,8 @@
 <body>
   <canvas id="ocean"></canvas>
   <div class="hud">
+    <span id="level" class="level">Level 1</span>
+    <span class="divider">•</span>
     <span id="score" class="score">Score: 0</span>
     <span class="divider">•</span>
     <span id="health" class="health">Health: 100</span>
@@ -16,6 +18,16 @@
     <span id="timer" class="timer">Time: 60s</span>
     <span class="divider">•</span>
     <span>Controls: Arrow Keys or WASD</span>
+  </div>
+  <div id="overlay" class="overlay hidden">
+    <div class="overlay-card">
+      <h1 id="overlay-title">Level Completed!</h1>
+      <p id="overlay-subtitle"></p>
+      <div class="overlay-actions">
+        <button id="restart-btn" class="btn btn-secondary">Restart</button>
+        <button id="next-level-btn" class="btn btn-primary hidden">Play Level 2</button>
+      </div>
+    </div>
   </div>
   <script src="script.js"></script>
 </body>

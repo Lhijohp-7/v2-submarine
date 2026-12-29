@@ -53,6 +53,83 @@ canvas {
   color: #9be8ff;
 }
 
+.hud .level {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 18, 30, 0.7);
+  backdrop-filter: blur(6px);
+  z-index: 10;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  padding: 28px 34px;
+  border-radius: 16px;
+  background: rgba(7, 38, 59, 0.92);
+  border: 1px solid rgba(155, 226, 255, 0.28);
+  text-align: center;
+  color: #e8f8ff;
+  min-width: 300px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.overlay-card h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.overlay-card p {
+  font-size: 15px;
+  color: #b7e6f7;
+  margin-bottom: 22px;
+}
+
+.overlay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.btn {
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: #4ce0a0;
+  color: #03221c;
+}
+
+.btn-secondary {
+  background: rgba(155, 226, 255, 0.18);
+  color: #e8f8ff;
+  border: 1px solid rgba(155, 226, 255, 0.35);
+}
+
+.btn.hidden {
+  display: none;
+}
+
 .hud .divider {
   opacity: 0.45;
 }
