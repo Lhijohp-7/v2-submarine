@@ -148,6 +148,10 @@ const oxygenTanks = [];
 let barrierOpen = false;
 const GATE_SPACING = 340;
 
+function getBarrierX() {
+  return Math.max(200, width - 175);
+}
+
 function getCurrentZones() {
   return [
     {
@@ -186,16 +190,43 @@ function getCurrentZones() {
   ];
 }
 
-function getBarrierX() {
-  return Math.max(200, width - 175);
+function getDarkZones() {
+  if (currentLevel === 1) {
+    return [
+      {
+        x: width * 0.36,
+        y: 0,
+        w: width * 0.28,
+        h: height,
+      },
+    ];
+  }
+  return [
+    {
+      x: width * 0.28,
+      y: 0,
+      w: width * 0.46,
+      h: height,
+    },
+  ];
 }
 
+const abyssSpores = Array.from({ length: 24 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 2 + Math.random() * 3,
+  phase: Math.random() * Math.PI * 2,
+  hue: Math.random() > 0.5 ? "120, 255, 220" : "130, 190, 255",
+}));
+
 function getGateSpeed() {
+  if (currentLevel === 4) return 235;
   if (currentLevel === 3) return 210;
   return currentLevel === 2 ? 155 : 115;
 }
 
 function getGateSpacing() {
+  if (currentLevel === 4) return 225;
   return currentLevel === 3 ? 250 : 340;
 }
 
@@ -209,7 +240,7 @@ function getFinishPoint() {
 
 function initMines() {
   mines.length = 0;
-  const count = currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
+  const count = currentLevel === 4 ? 16 : currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
   const patterns = ["vertical", "horizontal", "circular", "stationary"];
   const startX = Math.min(140, width * 0.2);
   const startY = height * 0.48;
@@ -227,7 +258,7 @@ function initMines() {
       attempts < 25
     );
     const pattern = patterns[i % patterns.length];
-    const speedScale = currentLevel === 3 ? 1.6 : currentLevel === 2 ? 1.35 : 1;
+    const speedScale = currentLevel === 4 ? 1.8 : currentLevel === 3 ? 1.6 : currentLevel === 2 ? 1.35 : 1;
     mines.push({
       baseX: mx,
       baseY: my,
@@ -258,7 +289,7 @@ function initCollectibles() {
   coins.length = 0;
   oxygenTanks.length = 0;
 
-  const coinCount = currentLevel === 3 ? 10 : 7;
+  const coinCount = currentLevel === 4 ? 12 : currentLevel === 3 ? 10 : 7;
   for (let i = 0; i < coinCount; i++) {
     coins.push({
       x: 160 + Math.random() * Math.max(120, width - 300),
@@ -269,7 +300,7 @@ function initCollectibles() {
     });
   }
 
-  const tankCount = currentLevel === 3 ? 4 : 3;
+  const tankCount = currentLevel === 4 ? 5 : currentLevel === 3 ? 4 : 3;
   for (let i = 0; i < tankCount; i++) {
     oxygenTanks.push({
       x: 200 + Math.random() * Math.max(120, width - 360),
@@ -284,7 +315,7 @@ function initCollectibles() {
 function initSwitches() {
   switches.length = 0;
   barrierOpen = false;
-  const count = currentLevel === 3 ? 3 : currentLevel === 2 ? 2 : 1;
+  const count = currentLevel >= 3 ? 3 : currentLevel === 2 ? 2 : 1;
   const barrierX = getBarrierX();
   for (let i = 0; i < count; i++) {
     const sx = 220 + ((barrierX - 280) * (i + 0.5)) / count;
@@ -333,13 +364,13 @@ function createGate(x) {
   const minY = 120;
   const maxY = Math.max(minY + 40, height - 150);
   const y = minY + Math.random() * (maxY - minY);
-  const moveScale = currentLevel === 3 ? 1.35 : currentLevel === 2 ? 1.15 : 0.9;
+  const moveScale = currentLevel === 4 ? 1.5 : currentLevel === 3 ? 1.35 : currentLevel === 2 ? 1.15 : 0.9;
   return {
     baseX: x,
     baseY: y,
     x,
     y,
-    gap: currentLevel === 3 ? 110 : 135,
+    gap: currentLevel === 4 ? 100 : currentLevel === 3 ? 110 : 135,
     passed: false,
     vAmp: (28 + Math.random() * 34) * moveScale,
     vSpeed: 1.4 + Math.random() * 1.1,
@@ -353,7 +384,7 @@ function createGate(x) {
 function initGates() {
   gates.length = 0;
   const spacing = getGateSpacing();
-  const count = currentLevel === 3 ? 6 : 4;
+  const count = currentLevel === 4 ? 7 : currentLevel === 3 ? 6 : 4;
   const startX = Math.max(width * 0.55, 380);
   for (let i = 0; i < count; i++) {
     gates.push(createGate(startX + i * spacing));
@@ -703,10 +734,17 @@ function update(dt, time) {
         `Score: ${score}  •  Level 3 Unlocked!`,
         true
       );
+    } else if (currentLevel === 3) {
+      nextLevelBtn.textContent = "Play Level 4";
+      showOverlay(
+        "Level 3 Completed!",
+        `Score: ${score}  •  Level 4 Unlocked!`,
+        true
+      );
     } else {
       showOverlay(
-        "Final Race Completed!",
-        `Champion! Final Score: ${score}`,
+        "Level 4 Completed!",
+        `Master Explorer! Final Score: ${score}`,
         false
       );
     }
@@ -1065,6 +1103,51 @@ function drawMines(time) {
   ctx.restore();
 }
 
+function drawDarkZones(time) {
+  const zones = getDarkZones();
+  ctx.save();
+
+  for (const dz of zones) {
+    // Clip to dark zone
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(dz.x, dz.y, dz.w, dz.h);
+    ctx.clip();
+
+    // Darkness overlay with radial spotlight around submarine
+    const spotX = sub.x + sub.facing * 45;
+    const spotY = sub.y;
+    const darkGrad = ctx.createRadialGradient(spotX, spotY, 35, spotX, spotY, 210);
+    darkGrad.addColorStop(0, "rgba(2, 10, 18, 0.05)");
+    darkGrad.addColorStop(0.55, "rgba(2, 10, 18, 0.72)");
+    darkGrad.addColorStop(1, "rgba(2, 10, 18, 0.92)");
+
+    ctx.fillStyle = darkGrad;
+    ctx.fillRect(dz.x, dz.y, dz.w, dz.h);
+
+    // Glowing bioluminescent spores in the dark
+    for (const sp of abyssSpores) {
+      const sx = dz.x + sp.x * dz.w;
+      const sy = sp.y * height + Math.sin(time * 1.5 + sp.phase) * 14;
+      const alpha = 0.35 + 0.45 * Math.sin(time * 2.6 + sp.phase);
+      ctx.fillStyle = `rgba(${sp.hue}, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Zone boundary warning label
+    ctx.fillStyle = "rgba(130, 190, 255, 0.45)";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("ABYSSAL ZONE • LOW VISIBILITY", dz.x + dz.w * 0.5, 24);
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 function drawSubmarine() {
   if (invulnTimer > 0 && Math.floor(invulnTimer * 12) % 2 === 0) {
     return;
@@ -1169,6 +1252,7 @@ function loop(now) {
   drawMines(time);
   drawPropBubbles();
   drawSubmarine();
+  drawDarkZones(time);
 
   requestAnimationFrame(loop);
 }
