@@ -124,27 +124,36 @@ function getFinishPoint() {
 
 function initMines() {
   mines.length = 0;
-  const count = currentLevel === 2 ? 10 : 6;
-  const startX = width * 0.2;
+  const count = currentLevel === 2 ? 11 : 7;
+  const patterns = ["vertical", "horizontal", "circular", "stationary"];
+  const startX = Math.min(140, width * 0.2);
   const startY = height * 0.48;
   const finish = getFinishPoint();
   for (let i = 0; i < count; i++) {
     let mx, my;
     let attempts = 0;
     do {
-      mx = 150 + Math.random() * Math.max(120, width - 300);
-      my = 90 + Math.random() * Math.max(100, height - 190);
+      mx = 170 + Math.random() * Math.max(120, width - 340);
+      my = 100 + Math.random() * Math.max(100, height - 210);
       attempts++;
     } while (
-      (Math.hypot(mx - startX, my - startY) < 150 ||
-        Math.hypot(mx - finish.x, my - finish.y) < 110) &&
+      (Math.hypot(mx - startX, my - startY) < 160 ||
+        Math.hypot(mx - finish.x, my - finish.y) < 120) &&
       attempts < 25
     );
+    const pattern = patterns[i % patterns.length];
+    const speedScale = currentLevel === 2 ? 1.35 : 1;
     mines.push({
+      baseX: mx,
+      baseY: my,
       x: mx,
       y: my,
       r: 18,
       pulse: Math.random() * Math.PI * 2,
+      pattern,
+      amp: 35 + Math.random() * 35,
+      speed: (1.2 + Math.random() * 0.9) * speedScale,
+      phase: Math.random() * Math.PI * 2,
     });
   }
 }
@@ -382,7 +391,22 @@ function update(dt, time) {
     }
   }
 
-  // Check collisions with stationary mines
+  // Update moving mines
+  for (const mine of mines) {
+    const t = time * mine.speed + mine.phase;
+    if (mine.pattern === "vertical") {
+      mine.x = mine.baseX;
+      mine.y = mine.baseY + Math.sin(t) * mine.amp;
+    } else if (mine.pattern === "horizontal") {
+      mine.x = mine.baseX + Math.sin(t) * mine.amp;
+      mine.y = mine.baseY;
+    } else if (mine.pattern === "circular") {
+      mine.x = mine.baseX + Math.cos(t) * (mine.amp * 0.75);
+      mine.y = mine.baseY + Math.sin(t) * (mine.amp * 0.75);
+    }
+  }
+
+  // Check collisions with mines
   if (invulnTimer <= 0) {
     const subRadius = 26;
     for (const mine of mines) {
