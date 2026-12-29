@@ -100,7 +100,16 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => setKey(e, false));
 
-restartBtn.addEventListener("click", () => resetGame(currentLevel));
+restartBtn.addEventListener("click", () => {
+  if (levelCompleted && currentLevel === 5) {
+    totalScore = 0;
+    totalTime = 0;
+    restartBtn.textContent = "Restart";
+    resetGame(1);
+  } else {
+    resetGame(currentLevel);
+  }
+});
 nextLevelBtn.addEventListener("click", () => resetGame(currentLevel + 1));
 
 // Submarine state
@@ -134,6 +143,8 @@ const propBubbles = [];
 let currentLevel = 1;
 let level2Unlocked = false;
 let levelCompleted = false;
+let totalScore = 0;
+let totalTime = 0;
 let score = 0;
 let health = 100;
 let oxygen = 100;
@@ -883,6 +894,8 @@ function update(dt, time) {
   const finish = getFinishPoint();
   if (Math.hypot(sub.x - finish.x, sub.y - finish.y) < finish.r + 22) {
     levelCompleted = true;
+    totalScore += score;
+    totalTime += Math.round(60 - timeLeft);
     if (currentLevel === 1) {
       level2Unlocked = true;
       nextLevelBtn.textContent = "Play Level 2";
@@ -913,9 +926,10 @@ function update(dt, time) {
         true
       );
     } else {
+      restartBtn.textContent = "Play Again";
       showOverlay(
-        "Level 5 Completed!",
-        `Ultimate Champion! Final Score: ${score}`,
+        "Championship Complete!",
+        `Total Score: ${totalScore}  •  Completion Time: ${totalTime}s`,
         false
       );
     }
@@ -1269,16 +1283,16 @@ function drawFinishPoint(time) {
   ctx.fill();
 
   // Finish ring
-  ctx.strokeStyle = "#4ce0a0";
+  ctx.strokeStyle = currentLevel === 5 ? "#ffd43b" : "#4ce0a0";
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(finish.x, finish.y, finish.r, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = "#e8fff5";
+  ctx.fillStyle = currentLevel === 5 ? "#fff3bf" : "#e8fff5";
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("FINISH", finish.x, finish.y - finish.r - 10);
+  ctx.fillText(currentLevel === 5 ? "FINISH LINE" : "FINISH", finish.x, finish.y - finish.r - 10);
   ctx.restore();
 }
 
