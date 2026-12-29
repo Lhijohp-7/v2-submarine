@@ -143,6 +143,8 @@ const gates = [];
 const scorePopups = [];
 const mines = [];
 const switches = [];
+const coins = [];
+const oxygenTanks = [];
 let barrierOpen = false;
 const GATE_SPACING = 340;
 
@@ -252,6 +254,33 @@ function hideOverlay() {
   overlayEl.classList.add("hidden");
 }
 
+function initCollectibles() {
+  coins.length = 0;
+  oxygenTanks.length = 0;
+
+  const coinCount = currentLevel === 3 ? 10 : 7;
+  for (let i = 0; i < coinCount; i++) {
+    coins.push({
+      x: 160 + Math.random() * Math.max(120, width - 300),
+      y: 95 + Math.random() * Math.max(100, height - 190),
+      r: 12,
+      phase: Math.random() * Math.PI * 2,
+      collected: false,
+    });
+  }
+
+  const tankCount = currentLevel === 3 ? 4 : 3;
+  for (let i = 0; i < tankCount; i++) {
+    oxygenTanks.push({
+      x: 200 + Math.random() * Math.max(120, width - 360),
+      y: 110 + Math.random() * Math.max(100, height - 210),
+      r: 14,
+      phase: Math.random() * Math.PI * 2,
+      collected: false,
+    });
+  }
+}
+
 function initSwitches() {
   switches.length = 0;
   barrierOpen = false;
@@ -297,6 +326,7 @@ function resetGame(level = currentLevel) {
   initGates();
   initMines();
   initSwitches();
+  initCollectibles();
 }
 
 function createGate(x) {
@@ -333,6 +363,7 @@ function initGates() {
 initGates();
 initMines();
 initSwitches();
+initCollectibles();
 
 // Seaweed tufts along the seabed
 const seaweeds = Array.from({ length: 18 }, (_, i) => ({
@@ -622,6 +653,37 @@ function update(dt, time) {
     }
   }
 
+  // Check collectible coins
+  for (const coin of coins) {
+    if (!coin.collected && Math.hypot(sub.x - coin.x, sub.y - coin.y) < coin.r + 22) {
+      coin.collected = true;
+      score += 2;
+      scoreEl.textContent = `Score: ${score}`;
+      scorePopups.push({
+        x: coin.x,
+        y: coin.y - 16,
+        alpha: 1,
+        text: "+2",
+      });
+    }
+  }
+
+  // Check collectible oxygen tanks
+  for (const tank of oxygenTanks) {
+    if (!tank.collected && Math.hypot(sub.x - tank.x, sub.y - tank.y) < tank.r + 22) {
+      tank.collected = true;
+      oxygen = Math.min(100, oxygen + 25);
+      oxygenEl.textContent = `Oxygen: ${Math.ceil(oxygen)}%`;
+      oxygenEl.style.color = oxygen > 50 ? "#74c0fc" : oxygen > 25 ? "#ffd15c" : "#ff6b6b";
+      scorePopups.push({
+        x: tank.x,
+        y: tank.y - 16,
+        alpha: 1,
+        text: "+25% O2",
+      });
+    }
+  }
+
   // Check finish point
   const finish = getFinishPoint();
   if (Math.hypot(sub.x - finish.x, sub.y - finish.y) < finish.r + 22) {
@@ -872,6 +934,61 @@ function drawSwitchesAndBarrier(time) {
   ctx.restore();
 }
 
+function drawCollectibles(time) {
+  ctx.save();
+
+  // Draw coins
+  for (const coin of coins) {
+    if (coin.collected) continue;
+    const bobY = coin.y + Math.sin(time * 3 + coin.phase) * 5;
+    const scaleX = 0.55 + 0.45 * Math.abs(Math.cos(time * 2.8 + coin.phase));
+
+    ctx.save();
+    ctx.translate(coin.x, bobY);
+    ctx.scale(scaleX, 1);
+
+    ctx.fillStyle = "#ffd43b";
+    ctx.strokeStyle = "#f08c00";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, coin.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff3bf";
+    ctx.beginPath();
+    ctx.arc(-3, -3, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Draw oxygen tanks
+  for (const tank of oxygenTanks) {
+    if (tank.collected) continue;
+    const bobY = tank.y + Math.sin(time * 2.5 + tank.phase) * 5;
+
+    ctx.fillStyle = "rgba(116, 192, 252, 0.25)";
+    ctx.beginPath();
+    ctx.arc(tank.x, bobY, tank.r + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#339af0";
+    ctx.strokeStyle = "#d0ebff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(tank.x - 8, bobY - 12, 16, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("O2", tank.x, bobY + 3);
+  }
+
+  ctx.restore();
+}
+
 function drawFinishPoint(time) {
   const finish = getFinishPoint();
   const pulse = 1 + Math.sin(time * 4) * 0.08;
@@ -1047,6 +1164,7 @@ function loop(now) {
   drawCurrentZones(time);
   drawGates();
   drawSwitchesAndBarrier(time);
+  drawCollectibles(time);
   drawFinishPoint(time);
   drawMines(time);
   drawPropBubbles();
