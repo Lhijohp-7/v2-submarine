@@ -1,6 +1,7 @@
 const canvas = document.getElementById("ocean");
 const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
+const healthEl = document.getElementById("health");
 
 let width = 0;
 let height = 0;
@@ -49,7 +50,13 @@ function setKey(e, isDown) {
   e.preventDefault();
 }
 
-window.addEventListener("keydown", (e) => setKey(e, true));
+window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyR" && gameOver) {
+    resetGame();
+    return;
+  }
+  setKey(e, true);
+});
 window.addEventListener("keyup", (e) => setKey(e, false));
 
 // Submarine state
@@ -79,12 +86,56 @@ const ambientBubbles = Array.from({ length: 36 }, () => ({
 // Propeller bubbles
 const propBubbles = [];
 
-// Score & underwater gates
+// Score, health & underwater gates
 let score = 0;
+let health = 100;
+let invulnTimer = 0;
+let gameOver = false;
 const gates = [];
 const scorePopups = [];
+const mines = [];
 const GATE_SPEED = 115;
 const GATE_SPACING = 340;
+
+function initMines() {
+  mines.length = 0;
+  const count = 6;
+  const startX = width * 0.5;
+  const startY = height * 0.48;
+  for (let i = 0; i < count; i++) {
+    let mx, my;
+    let attempts = 0;
+    do {
+      mx = 110 + Math.random() * Math.max(100, width - 220);
+      my = 90 + Math.random() * Math.max(100, height - 190);
+      attempts++;
+    } while (Math.hypot(mx - startX, my - startY) < 160 && attempts < 20);
+    mines.push({
+      x: mx,
+      y: my,
+      r: 18,
+      pulse: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function resetGame() {
+  score = 0;
+  health = 100;
+  invulnTimer = 0;
+  gameOver = false;
+  sub.x = width * 0.5;
+  sub.y = height * 0.48;
+  sub.vx = 0;
+  sub.vy = 0;
+  sub.tilt = 0;
+  scorePopups.length = 0;
+  scoreEl.textContent = "Score: 0";
+  healthEl.textContent = "Health: 100";
+  healthEl.style.color = "#7bf1a8";
+  initGates();
+  initMines();
+}
 
 function createGate(x) {
   const minY = 120;
@@ -107,6 +158,7 @@ function initGates() {
 }
 
 initGates();
+initMines();
 
 // Seaweed tufts along the seabed
 const seaweeds = Array.from({ length: 18 }, (_, i) => ({
@@ -129,6 +181,12 @@ function spawnPropBubble() {
 }
 
 function update(dt, time) {
+  if (gameOver) return;
+
+  if (invulnTimer > 0) {
+    invulnTimer = Math.max(0, invulnTimer - dt);
+  }
+
   let ax = 0;
   let ay = 0;
 
@@ -262,6 +320,33 @@ function update(dt, time) {
       scorePopups.splice(i, 1);
     }
   }
+
+  // Check collisions with stationary mines
+  if (invulnTimer <= 0) {
+    const subRadius = 26;
+    for (const mine of mines) {
+      const dx = sub.x - mine.x;
+      const dy = sub.y - mine.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < subRadius + mine.r) {
+        health = Math.max(0, health - 25);
+        healthEl.textContent = `Health: ${health}`;
+        healthEl.style.color = health > 50 ? "#7bf1a8" : health > 25 ? "#ffd15c" : "#ff6b6b";
+        invulnTimer = 1.2;
+
+        // Knockback away from mine
+        const nx = dist > 0 ? dx / dist : 1;
+        const ny = dist > 0 ? dy / dist : 0;
+        sub.vx = nx * 240;
+        sub.vy = ny * 240;
+
+        if (health <= 0) {
+          gameOver = true;
+        }
+        break;
+      }
+    }
+  }
 }
 
 function drawBackground(time) {
@@ -389,7 +474,51 @@ function drawGates() {
   ctx.restore();
 }
 
+function drawMines(time) {
+  ctx.save();
+  for (const mine of mines) {
+    // Anchor chain to seabed
+    ctx.strokeStyle = "rgba(120, 150, 165, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(mine.x, mine.y + mine.r);
+    ctx.lineTo(mine.x, height - 38);
+    ctx.stroke();
+
+    // Spikes
+    ctx.strokeStyle = "#2b3a44";
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(mine.x + Math.cos(angle) * (mine.r - 2), mine.y + Math.sin(angle) * (mine.r - 2));
+      ctx.lineTo(mine.x + Math.cos(angle) * (mine.r + 7), mine.y + Math.sin(angle) * (mine.r + 7));
+      ctx.stroke();
+    }
+
+    // Mine body
+    const bodyGrad = ctx.createRadialGradient(mine.x - 5, mine.y - 5, 3, mine.x, mine.y, mine.r);
+    bodyGrad.addColorStop(0, "#5c6f7b");
+    bodyGrad.addColorStop(1, "#1e2930");
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(mine.x, mine.y, mine.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing warning light
+    const glow = 0.45 + 0.55 * Math.sin(time * 4 + mine.pulse);
+    ctx.fillStyle = `rgba(255, 75, 75, ${glow})`;
+    ctx.beginPath();
+    ctx.arc(mine.x, mine.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawSubmarine() {
+  if (invulnTimer > 0 && Math.floor(invulnTimer * 12) % 2 === 0) {
+    return;
+  }
   ctx.save();
   ctx.translate(sub.x, sub.y);
   ctx.scale(sub.facing, 1);
@@ -483,8 +612,23 @@ function loop(now) {
   update(dt, time);
   drawBackground(time);
   drawGates();
+  drawMines(time);
   drawPropBubbles();
   drawSubmarine();
+
+  if (gameOver) {
+    ctx.save();
+    ctx.fillStyle = "rgba(3, 18, 30, 0.65)";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 36px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Game Over", width * 0.5, height * 0.46);
+    ctx.font = "16px system-ui, sans-serif";
+    ctx.fillStyle = "#d9f4ff";
+    ctx.fillText(`Final Score: ${score}  •  Press R to Restart`, width * 0.5, height * 0.53);
+    ctx.restore();
+  }
 
   requestAnimationFrame(loop);
 }

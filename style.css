@@ -43,6 +43,11 @@ canvas {
   color: #ffd15c;
 }
 
+.hud .health {
+  font-weight: 700;
+  color: #7bf1a8;
+}
+
 .hud .divider {
   opacity: 0.45;
 }
