@@ -4,6 +4,7 @@ const scoreEl = document.getElementById("score");
 const healthEl = document.getElementById("health");
 const timerEl = document.getElementById("timer");
 const levelEl = document.getElementById("level");
+const speedModeEl = document.getElementById("speed-mode");
 const overlayEl = document.getElementById("overlay");
 const overlayTitleEl = document.getElementById("overlay-title");
 const overlaySubtitleEl = document.getElementById("overlay-subtitle");
@@ -31,7 +32,25 @@ const keys = {
   right: false,
   up: false,
   down: false,
+  boost: false,
 };
+
+const SPEED_PRESETS = {
+  1: { label: "Slow", accel: 1100, maxSpeed: 240, drag: 5.0 },
+  2: { label: "Normal", accel: 1650, maxSpeed: 370, drag: 5.2 },
+  3: { label: "Fast", accel: 2250, maxSpeed: 500, drag: 5.4 },
+};
+let currentSpeedPreset = 2;
+
+function setSpeedPreset(level) {
+  const preset = SPEED_PRESETS[level];
+  if (!preset) return;
+  currentSpeedPreset = level;
+  sub.accel = preset.accel;
+  sub.maxSpeed = preset.maxSpeed;
+  sub.drag = preset.drag;
+  speedModeEl.textContent = `Speed: ${preset.label}`;
+}
 
 function setKey(e, isDown) {
   switch (e.code) {
@@ -51,6 +70,19 @@ function setKey(e, isDown) {
     case "KeyS":
       keys.down = isDown;
       break;
+    case "ShiftLeft":
+    case "ShiftRight":
+      keys.boost = isDown;
+      break;
+    case "Digit1":
+      if (isDown) setSpeedPreset(1);
+      return;
+    case "Digit2":
+      if (isDown) setSpeedPreset(2);
+      return;
+    case "Digit3":
+      if (isDown) setSpeedPreset(3);
+      return;
     default:
       return;
   }
@@ -271,8 +303,16 @@ function update(dt, time) {
     ay *= inv;
   }
 
-  sub.vx += ax * sub.accel * dt;
-  sub.vy += ay * sub.accel * dt;
+  const boostMult = keys.boost ? 1.35 : 1;
+  const activeAccel = sub.accel * boostMult;
+  const activeMaxSpeed = sub.maxSpeed * boostMult;
+
+  // Extra counter-thrust when reversing direction for snappy responsiveness
+  const accelX = ax !== 0 && Math.sign(ax) !== Math.sign(sub.vx) ? activeAccel * 1.45 : activeAccel;
+  const accelY = ay !== 0 && Math.sign(ay) !== Math.sign(sub.vy) ? activeAccel * 1.45 : activeAccel;
+
+  sub.vx += ax * accelX * dt;
+  sub.vy += ay * accelY * dt;
 
   // Smooth water drag
   const damping = Math.exp(-sub.drag * dt);
@@ -281,8 +321,8 @@ function update(dt, time) {
 
   // Clamp max speed
   const speed = Math.hypot(sub.vx, sub.vy);
-  if (speed > sub.maxSpeed) {
-    const scale = sub.maxSpeed / speed;
+  if (speed > activeMaxSpeed) {
+    const scale = activeMaxSpeed / speed;
     sub.vx *= scale;
     sub.vy *= scale;
   }

@@ -58,6 +58,11 @@ canvas {
   color: #ffffff;
 }
 
+.hud .speed {
+  font-weight: 700;
+  color: #c3f584;
+}
+
 .overlay {
   position: fixed;
   inset: 0;
