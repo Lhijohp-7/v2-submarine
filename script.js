@@ -324,9 +324,10 @@ function getGateSpeed() {
 }
 
 function getGateSpacing() {
-  if (currentLevel === 5) return 205;
-  if (currentLevel === 4) return 225;
-  return currentLevel === 3 ? 250 : 340;
+  if (currentLevel === 5) return 185;
+  if (currentLevel === 4) return 205;
+  if (currentLevel === 3) return 225;
+  return currentLevel === 2 ? 260 : 290;
 }
 
 function getFinishPoint() {
@@ -339,7 +340,7 @@ function getFinishPoint() {
 
 function initMines() {
   mines.length = 0;
-  const count = currentLevel === 5 ? 19 : currentLevel === 4 ? 16 : currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
+  const count = currentLevel === 5 ? 24 : currentLevel === 4 ? 20 : currentLevel === 3 ? 17 : currentLevel === 2 ? 14 : 10;
   const patterns = ["vertical", "horizontal", "circular", "figure8", "diagonal", "stationary"];
   const startX = Math.min(140, width * 0.2);
   const startY = height * 0.48;
@@ -486,7 +487,7 @@ function createGate(x, index = 0) {
 function initGates() {
   gates.length = 0;
   const spacing = getGateSpacing();
-  const count = currentLevel === 5 ? 8 : currentLevel === 4 ? 7 : currentLevel === 3 ? 6 : 4;
+  const count = currentLevel === 5 ? 10 : currentLevel === 4 ? 8 : currentLevel === 3 ? 7 : currentLevel === 2 ? 6 : 5;
   const startX = Math.max(width * 0.55, 380);
   for (let i = 0; i < count; i++) {
     gates.push(createGate(startX + i * spacing, i));
