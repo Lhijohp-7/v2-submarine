@@ -38,9 +38,9 @@ const keys = {
 };
 
 const SPEED_PRESETS = {
-  1: { label: "Slow", accel: 1100, maxSpeed: 240, drag: 5.0 },
-  2: { label: "Normal", accel: 1650, maxSpeed: 370, drag: 5.2 },
-  3: { label: "Fast", accel: 2250, maxSpeed: 500, drag: 5.4 },
+  1: { label: "Slow", accel: 1350, maxSpeed: 300, drag: 5.0 },
+  2: { label: "Normal", accel: 1950, maxSpeed: 460, drag: 5.2 },
+  3: { label: "Fast", accel: 2700, maxSpeed: 620, drag: 5.4 },
 };
 let currentSpeedPreset = 2;
 
@@ -109,9 +109,9 @@ const sub = {
   y: height * 0.48,
   vx: 0,
   vy: 0,
-  accel: 1250,
-  maxSpeed: 360,
-  drag: 4.2,
+  accel: 1950,
+  maxSpeed: 460,
+  drag: 5.2,
   facing: 1, // 1 = right, -1 = left
   tilt: 0,
   propPhase: 0,
@@ -317,10 +317,10 @@ const abyssSpores = Array.from({ length: 24 }, () => ({
 }));
 
 function getGateSpeed() {
-  if (currentLevel === 5) return 265;
-  if (currentLevel === 4) return 235;
-  if (currentLevel === 3) return 210;
-  return currentLevel === 2 ? 155 : 115;
+  if (currentLevel === 5) return 330;
+  if (currentLevel === 4) return 290;
+  if (currentLevel === 3) return 255;
+  return currentLevel === 2 ? 195 : 145;
 }
 
 function getGateSpacing() {
@@ -357,7 +357,7 @@ function initMines() {
       attempts < 25
     );
     const pattern = patterns[i % patterns.length];
-    const speedScale = currentLevel === 5 ? 2.0 : currentLevel === 4 ? 1.8 : currentLevel === 3 ? 1.6 : currentLevel === 2 ? 1.35 : 1;
+    const speedScale = currentLevel === 5 ? 2.45 : currentLevel === 4 ? 2.15 : currentLevel === 3 ? 1.9 : currentLevel === 2 ? 1.6 : 1.25;
     mines.push({
       baseX: mx,
       baseY: my,
