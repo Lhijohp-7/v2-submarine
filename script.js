@@ -6,6 +6,7 @@ const oxygenEl = document.getElementById("oxygen");
 const timerEl = document.getElementById("timer");
 const levelEl = document.getElementById("level");
 const speedModeEl = document.getElementById("speed-mode");
+const missionHudEl = document.getElementById("mission-hud");
 const overlayEl = document.getElementById("overlay");
 const overlayTitleEl = document.getElementById("overlay-title");
 const overlaySubtitleEl = document.getElementById("overlay-subtitle");
@@ -139,6 +140,49 @@ let oxygen = 100;
 let timeLeft = 60;
 let invulnTimer = 0;
 let gameOver = false;
+let mission = { type: "coins", label: "Collect 3 Coins", target: 3, progress: 0, reward: 10, completed: false };
+
+function initMission() {
+  if (currentLevel === 1) {
+    mission = { type: "coins", label: "Collect 3 Coins", target: 3, progress: 0, reward: 10, completed: false };
+  } else if (currentLevel === 2) {
+    mission = { type: "gates", label: "Pass 4 Gates", target: 4, progress: 0, reward: 15, completed: false };
+  } else if (currentLevel === 3) {
+    mission = { type: "coins", label: "Collect 5 Coins", target: 5, progress: 0, reward: 20, completed: false };
+  } else {
+    mission = { type: "gates", label: "Pass 6 Gates", target: 6, progress: 0, reward: 25, completed: false };
+  }
+  missionHudEl.style.color = "#ffe8a3";
+  missionHudEl.style.borderColor = "rgba(255, 209, 92, 0.35)";
+  updateMissionHud();
+}
+
+function updateMissionHud() {
+  if (mission.completed) {
+    missionHudEl.textContent = `Mission Complete! (+${mission.reward} Bonus)`;
+    missionHudEl.style.color = "#7bf1a8";
+    missionHudEl.style.borderColor = "rgba(123, 241, 168, 0.45)";
+  } else {
+    missionHudEl.textContent = `Mission: ${mission.label} (${mission.progress}/${mission.target}) • +${mission.reward} Bonus`;
+  }
+}
+
+function advanceMission(type) {
+  if (mission.completed || mission.type !== type) return;
+  mission.progress = Math.min(mission.target, mission.progress + 1);
+  if (mission.progress >= mission.target) {
+    mission.completed = true;
+    score += mission.reward;
+    scoreEl.textContent = `Score: ${score}`;
+    scorePopups.push({
+      x: sub.x,
+      y: sub.y - 36,
+      alpha: 1,
+      text: `MISSION +${mission.reward}!`,
+    });
+  }
+  updateMissionHud();
+}
 const gates = [];
 const scorePopups = [];
 const mines = [];
@@ -401,6 +445,7 @@ function resetGame(level = currentLevel) {
   initMines();
   initSwitches();
   initCollectibles();
+  initMission();
 }
 
 function createGate(x, index = 0) {
@@ -440,6 +485,7 @@ initGates();
 initMines();
 initSwitches();
 initCollectibles();
+initMission();
 
 // Seaweed tufts along the seabed
 const seaweeds = Array.from({ length: 18 }, (_, i) => ({
@@ -661,6 +707,7 @@ function update(dt, time) {
           y: gate.y - halfGap - 12,
           alpha: 1,
         });
+        advanceMission("gates");
       }
     }
   }
@@ -778,6 +825,7 @@ function update(dt, time) {
         alpha: 1,
         text: "+2",
       });
+      advanceMission("coins");
     }
   }
 

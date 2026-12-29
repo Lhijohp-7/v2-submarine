@@ -68,6 +68,23 @@ canvas {
   color: #c3f584;
 }
 
+.mission-hud {
+  position: fixed;
+  top: 58px;
+  left: 16px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(4, 28, 44, 0.55);
+  border: 1px solid rgba(255, 209, 92, 0.35);
+  color: #ffe8a3;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+}
+
 .overlay {
   position: fixed;
   inset: 0;
