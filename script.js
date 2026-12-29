@@ -241,7 +241,7 @@ function getFinishPoint() {
 function initMines() {
   mines.length = 0;
   const count = currentLevel === 4 ? 16 : currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
-  const patterns = ["vertical", "horizontal", "circular", "stationary"];
+  const patterns = ["vertical", "horizontal", "circular", "figure8", "diagonal", "stationary"];
   const startX = Math.min(140, width * 0.2);
   const startY = height * 0.48;
   const finish = getFinishPoint();
@@ -607,9 +607,10 @@ function update(dt, time) {
     }
   }
 
-  // Update moving mines
+  // Update moving mines (gradual difficulty scaling over time)
+  const timeDifficulty = 1 + (60 - timeLeft) * 0.004;
   for (const mine of mines) {
-    const t = time * mine.speed + mine.phase;
+    const t = time * mine.speed * timeDifficulty + mine.phase;
     if (mine.pattern === "vertical") {
       mine.x = mine.baseX;
       mine.y = mine.baseY + Math.sin(t) * mine.amp;
@@ -619,6 +620,12 @@ function update(dt, time) {
     } else if (mine.pattern === "circular") {
       mine.x = mine.baseX + Math.cos(t) * (mine.amp * 0.75);
       mine.y = mine.baseY + Math.sin(t) * (mine.amp * 0.75);
+    } else if (mine.pattern === "figure8") {
+      mine.x = mine.baseX + Math.sin(t) * (mine.amp * 0.85);
+      mine.y = mine.baseY + Math.sin(t * 2) * (mine.amp * 0.45);
+    } else if (mine.pattern === "diagonal") {
+      mine.x = mine.baseX + Math.sin(t) * (mine.amp * 0.7);
+      mine.y = mine.baseY + Math.sin(t) * (mine.amp * 0.7);
     }
   }
 
