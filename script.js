@@ -146,6 +146,44 @@ const switches = [];
 let barrierOpen = false;
 const GATE_SPACING = 340;
 
+function getCurrentZones() {
+  return [
+    {
+      x: width * 0.22,
+      y: height * 0.14,
+      w: Math.max(150, width * 0.22),
+      h: Math.max(110, height * 0.24),
+      fx: 240,
+      fy: 0,
+      label: "CURRENT →",
+      color: "rgba(86, 207, 225, 0.12)",
+      lineColor: "rgba(155, 232, 255, 0.35)",
+    },
+    {
+      x: width * 0.48,
+      y: height * 0.56,
+      w: Math.max(150, width * 0.2),
+      h: Math.max(120, height * 0.26),
+      fx: -210,
+      fy: 40,
+      label: "UNDERTOW ←",
+      color: "rgba(116, 143, 252, 0.13)",
+      lineColor: "rgba(165, 180, 255, 0.35)",
+    },
+    {
+      x: width * 0.66,
+      y: height * 0.2,
+      w: Math.max(130, width * 0.16),
+      h: Math.max(130, height * 0.3),
+      fx: 0,
+      fy: -220,
+      label: "UPDRAFT ↑",
+      color: "rgba(76, 224, 160, 0.11)",
+      lineColor: "rgba(130, 245, 195, 0.35)",
+    },
+  ];
+}
+
 function getBarrierX() {
   return Math.max(200, width - 175);
 }
@@ -360,6 +398,19 @@ function update(dt, time) {
 
   sub.vx += ax * accelX * dt;
   sub.vy += ay * accelY * dt;
+
+  // Apply water current zones
+  for (const zone of getCurrentZones()) {
+    if (
+      sub.x >= zone.x &&
+      sub.x <= zone.x + zone.w &&
+      sub.y >= zone.y &&
+      sub.y <= zone.y + zone.h
+    ) {
+      sub.vx += zone.fx * dt;
+      sub.vy += zone.fy * dt;
+    }
+  }
 
   // Smooth water drag
   const damping = Math.exp(-sub.drag * dt);
@@ -669,6 +720,41 @@ function drawPropBubbles() {
   ctx.restore();
 }
 
+function drawCurrentZones(time) {
+  ctx.save();
+  for (const zone of getCurrentZones()) {
+    ctx.fillStyle = zone.color;
+    ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+
+    ctx.strokeStyle = zone.lineColor;
+    ctx.lineWidth = 2;
+    const dirX = Math.sign(zone.fx);
+    const dirY = Math.sign(zone.fy);
+    for (let i = 0; i < 4; i++) {
+      const progress = ((time * 0.7 + i * 0.25) % 1);
+      const lx =
+        dirX !== 0
+          ? zone.x + (dirX > 0 ? progress : 1 - progress) * (zone.w - 30) + 15
+          : zone.x + ((i + 0.5) / 4) * zone.w;
+      const ly =
+        dirY !== 0
+          ? zone.y + (dirY > 0 ? progress : 1 - progress) * (zone.h - 30) + 15
+          : zone.y + ((i + 0.5) / 4) * zone.h;
+
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + dirX * 22, ly + dirY * 22);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = zone.lineColor;
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(zone.label, zone.x + 8, zone.y + 16);
+  }
+  ctx.restore();
+}
+
 function drawGates() {
   ctx.save();
   for (const gate of gates) {
@@ -942,6 +1028,7 @@ function loop(now) {
 
   update(dt, time);
   drawBackground(time);
+  drawCurrentZones(time);
   drawGates();
   drawSwitchesAndBarrier(time);
   drawFinishPoint(time);
