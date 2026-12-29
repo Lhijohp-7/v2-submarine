@@ -303,11 +303,20 @@ function createGate(x) {
   const minY = 120;
   const maxY = Math.max(minY + 40, height - 150);
   const y = minY + Math.random() * (maxY - minY);
+  const moveScale = currentLevel === 3 ? 1.35 : currentLevel === 2 ? 1.15 : 0.9;
   return {
+    baseX: x,
+    baseY: y,
     x,
     y,
     gap: currentLevel === 3 ? 110 : 135,
     passed: false,
+    vAmp: (28 + Math.random() * 34) * moveScale,
+    vSpeed: 1.4 + Math.random() * 1.1,
+    vPhase: Math.random() * Math.PI * 2,
+    hAmp: (18 + Math.random() * 22) * moveScale,
+    hSpeed: 1.1 + Math.random() * 0.9,
+    hPhase: Math.random() * Math.PI * 2,
   };
 }
 
@@ -490,10 +499,17 @@ function update(dt, time) {
     }
   }
 
-  // Update underwater gates & check crossings
+  // Update underwater gates (vertical + horizontal movement) & check crossings
   const gateSpeed = getGateSpeed();
+  const minGateY = 110;
+  const maxGateY = Math.max(minGateY + 40, height - 140);
   for (const gate of gates) {
-    gate.x -= gateSpeed * dt;
+    gate.baseX -= gateSpeed * dt;
+    gate.x = gate.baseX + Math.sin(time * gate.hSpeed + gate.hPhase) * gate.hAmp;
+    gate.y = Math.max(
+      minGateY,
+      Math.min(maxGateY, gate.baseY + Math.sin(time * gate.vSpeed + gate.vPhase) * gate.vAmp)
+    );
 
     if (!gate.passed) {
       const halfGap = gate.gap * 0.5;
@@ -513,9 +529,9 @@ function update(dt, time) {
   }
 
   // Recycle gates that scroll off-screen
-  if (gates.length > 0 && gates[0].x < -80) {
+  if (gates.length > 0 && gates[0].baseX < -80) {
     gates.shift();
-    const lastX = gates[gates.length - 1].x;
+    const lastX = gates[gates.length - 1].baseX;
     gates.push(createGate(Math.max(width + 80, lastX + getGateSpacing())));
   }
 
