@@ -100,7 +100,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => setKey(e, false));
 
 restartBtn.addEventListener("click", () => resetGame(currentLevel));
-nextLevelBtn.addEventListener("click", () => resetGame(2));
+nextLevelBtn.addEventListener("click", () => resetGame(currentLevel + 1));
 
 // Submarine state
 const sub = {
@@ -151,7 +151,12 @@ function getBarrierX() {
 }
 
 function getGateSpeed() {
+  if (currentLevel === 3) return 210;
   return currentLevel === 2 ? 155 : 115;
+}
+
+function getGateSpacing() {
+  return currentLevel === 3 ? 250 : 340;
 }
 
 function getFinishPoint() {
@@ -164,7 +169,7 @@ function getFinishPoint() {
 
 function initMines() {
   mines.length = 0;
-  const count = currentLevel === 2 ? 11 : 7;
+  const count = currentLevel === 3 ? 14 : currentLevel === 2 ? 11 : 7;
   const patterns = ["vertical", "horizontal", "circular", "stationary"];
   const startX = Math.min(140, width * 0.2);
   const startY = height * 0.48;
@@ -182,7 +187,7 @@ function initMines() {
       attempts < 25
     );
     const pattern = patterns[i % patterns.length];
-    const speedScale = currentLevel === 2 ? 1.35 : 1;
+    const speedScale = currentLevel === 3 ? 1.6 : currentLevel === 2 ? 1.35 : 1;
     mines.push({
       baseX: mx,
       baseY: my,
@@ -212,7 +217,7 @@ function hideOverlay() {
 function initSwitches() {
   switches.length = 0;
   barrierOpen = false;
-  const count = currentLevel === 2 ? 2 : 1;
+  const count = currentLevel === 3 ? 3 : currentLevel === 2 ? 2 : 1;
   const barrierX = getBarrierX();
   for (let i = 0; i < count; i++) {
     const sx = 220 + ((barrierX - 280) * (i + 0.5)) / count;
@@ -263,16 +268,18 @@ function createGate(x) {
   return {
     x,
     y,
-    gap: 135,
+    gap: currentLevel === 3 ? 110 : 135,
     passed: false,
   };
 }
 
 function initGates() {
   gates.length = 0;
-  const startX = Math.max(width * 0.65, 420);
-  for (let i = 0; i < 4; i++) {
-    gates.push(createGate(startX + i * GATE_SPACING));
+  const spacing = getGateSpacing();
+  const count = currentLevel === 3 ? 6 : 4;
+  const startX = Math.max(width * 0.55, 380);
+  for (let i = 0; i < count; i++) {
+    gates.push(createGate(startX + i * spacing));
   }
 }
 
@@ -458,7 +465,7 @@ function update(dt, time) {
   if (gates.length > 0 && gates[0].x < -80) {
     gates.shift();
     const lastX = gates[gates.length - 1].x;
-    gates.push(createGate(Math.max(width + 80, lastX + GATE_SPACING)));
+    gates.push(createGate(Math.max(width + 80, lastX + getGateSpacing())));
   }
 
   // Update floating score popups
@@ -554,15 +561,23 @@ function update(dt, time) {
     levelCompleted = true;
     if (currentLevel === 1) {
       level2Unlocked = true;
+      nextLevelBtn.textContent = "Play Level 2";
       showOverlay(
         "Level 1 Completed!",
         `Score: ${score}  •  Level 2 Unlocked!`,
         true
       );
-    } else {
+    } else if (currentLevel === 2) {
+      nextLevelBtn.textContent = "Play Level 3";
       showOverlay(
         "Level 2 Completed!",
-        `Final Score: ${score}`,
+        `Score: ${score}  •  Level 3 Unlocked!`,
+        true
+      );
+    } else {
+      showOverlay(
+        "Final Race Completed!",
+        `Champion! Final Score: ${score}`,
         false
       );
     }
