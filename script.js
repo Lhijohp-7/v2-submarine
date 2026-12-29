@@ -1,5 +1,6 @@
 const canvas = document.getElementById("ocean");
 const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
 
 let width = 0;
 let height = 0;
@@ -77,6 +78,35 @@ const ambientBubbles = Array.from({ length: 36 }, () => ({
 
 // Propeller bubbles
 const propBubbles = [];
+
+// Score & underwater gates
+let score = 0;
+const gates = [];
+const scorePopups = [];
+const GATE_SPEED = 115;
+const GATE_SPACING = 340;
+
+function createGate(x) {
+  const minY = 120;
+  const maxY = Math.max(minY + 40, height - 150);
+  const y = minY + Math.random() * (maxY - minY);
+  return {
+    x,
+    y,
+    gap: 135,
+    passed: false,
+  };
+}
+
+function initGates() {
+  gates.length = 0;
+  const startX = Math.max(width * 0.65, 420);
+  for (let i = 0; i < 4; i++) {
+    gates.push(createGate(startX + i * GATE_SPACING));
+  }
+}
+
+initGates();
 
 // Seaweed tufts along the seabed
 const seaweeds = Array.from({ length: 18 }, (_, i) => ({
@@ -194,6 +224,44 @@ function update(dt, time) {
       propBubbles.splice(i, 1);
     }
   }
+
+  // Update underwater gates & check crossings
+  for (const gate of gates) {
+    gate.x -= GATE_SPEED * dt;
+
+    if (!gate.passed) {
+      const halfGap = gate.gap * 0.5;
+      const inHorizontalZone = Math.abs(sub.x - gate.x) < 22;
+      const inVerticalGap = sub.y > gate.y - halfGap && sub.y < gate.y + halfGap;
+      if (inHorizontalZone && inVerticalGap) {
+        gate.passed = true;
+        score += 1;
+        scoreEl.textContent = `Score: ${score}`;
+        scorePopups.push({
+          x: gate.x,
+          y: gate.y - halfGap - 12,
+          alpha: 1,
+        });
+      }
+    }
+  }
+
+  // Recycle gates that scroll off-screen
+  if (gates.length > 0 && gates[0].x < -80) {
+    gates.shift();
+    const lastX = gates[gates.length - 1].x;
+    gates.push(createGate(Math.max(width + 80, lastX + GATE_SPACING)));
+  }
+
+  // Update floating score popups
+  for (let i = scorePopups.length - 1; i >= 0; i--) {
+    const p = scorePopups[i];
+    p.y -= 36 * dt;
+    p.alpha -= dt * 1.1;
+    if (p.alpha <= 0) {
+      scorePopups.splice(i, 1);
+    }
+  }
 }
 
 function drawBackground(time) {
@@ -277,6 +345,46 @@ function drawPropBubbles() {
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGates() {
+  ctx.save();
+  for (const gate of gates) {
+    const halfGap = gate.gap * 0.5;
+    const topY = gate.y - halfGap;
+    const bottomY = gate.y + halfGap;
+    const postColor = gate.passed ? "#4ce0a0" : "#56cfe1";
+    const glowColor = gate.passed ? "rgba(76, 224, 160, 0.35)" : "rgba(86, 207, 225, 0.25)";
+
+    // Top pillar
+    ctx.fillStyle = "#164e63";
+    ctx.fillRect(gate.x - 10, 0, 20, topY);
+    ctx.fillStyle = postColor;
+    ctx.fillRect(gate.x - 14, topY - 12, 28, 12);
+
+    // Bottom pillar
+    ctx.fillStyle = "#164e63";
+    ctx.fillRect(gate.x - 10, bottomY, 20, height - bottomY);
+    ctx.fillStyle = postColor;
+    ctx.fillRect(gate.x - 14, bottomY, 28, 12);
+
+    // Glowing gate ring / opening indicator
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(gate.x, topY);
+    ctx.lineTo(gate.x, bottomY);
+    ctx.stroke();
+  }
+
+  // Floating +1 popups
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  for (const p of scorePopups) {
+    ctx.fillStyle = `rgba(255, 225, 110, ${p.alpha})`;
+    ctx.fillText("+1", p.x, p.y);
   }
   ctx.restore();
 }
@@ -374,6 +482,7 @@ function loop(now) {
 
   update(dt, time);
   drawBackground(time);
+  drawGates();
   drawPropBubbles();
   drawSubmarine();
 
