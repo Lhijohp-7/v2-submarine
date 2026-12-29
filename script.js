@@ -216,6 +216,14 @@ function getNarrowPaths() {
       gapH: gapH - 10,
     });
   }
+  if (currentLevel === 5) {
+    corridors.push({
+      x: width * 0.45,
+      w: 50,
+      gapY: height * 0.28,
+      gapH: 102,
+    });
+  }
   return corridors;
 }
 
@@ -757,6 +765,27 @@ function update(dt, time) {
 
   // Check collisions with mines
   if (invulnTimer <= 0) {
+    // Championship Level 5 thermal vent hazards
+    if (currentLevel === 5) {
+      const ventPositions = [width * 0.39, width * 0.71];
+      for (let i = 0; i < ventPositions.length; i++) {
+        const vx = ventPositions[i];
+        const active = Math.sin(time * 2.2 + i * Math.PI) > 0.15;
+        if (active && Math.abs(sub.x - vx) < 26) {
+          health = Math.max(0, health - 20);
+          healthEl.textContent = `Health: ${health}`;
+          healthEl.style.color = health > 50 ? "#7bf1a8" : health > 25 ? "#ffd15c" : "#ff6b6b";
+          invulnTimer = 1.1;
+          sub.vx = (sub.x < vx ? -1 : 1) * 220;
+          if (health <= 0) {
+            gameOver = true;
+            showOverlay("Game Over", `Score: ${score}`, false);
+          }
+          break;
+        }
+      }
+    }
+
     const subRadius = 26;
     for (const mine of mines) {
       const dx = sub.x - mine.x;
@@ -893,11 +922,17 @@ function update(dt, time) {
 }
 
 function drawBackground(time) {
-  // Ocean depth gradient
+  // Ocean depth gradient (special Championship palette in Level 5)
   const grad = ctx.createLinearGradient(0, 0, 0, height);
-  grad.addColorStop(0, "#106b96");
-  grad.addColorStop(0.45, "#083c5d");
-  grad.addColorStop(1, "#031a2b");
+  if (currentLevel === 5) {
+    grad.addColorStop(0, "#1c3b70");
+    grad.addColorStop(0.45, "#11224d");
+    grad.addColorStop(1, "#070d24");
+  } else {
+    grad.addColorStop(0, "#106b96");
+    grad.addColorStop(0.45, "#083c5d");
+    grad.addColorStop(1, "#031a2b");
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
@@ -1246,6 +1281,33 @@ function drawFinishPoint(time) {
   ctx.restore();
 }
 
+function drawChampionshipHazards(time) {
+  if (currentLevel !== 5) return;
+  ctx.save();
+  const ventPositions = [width * 0.39, width * 0.71];
+  for (let i = 0; i < ventPositions.length; i++) {
+    const vx = ventPositions[i];
+    const active = Math.sin(time * 2.2 + i * Math.PI) > 0.15;
+    if (active) {
+      const grad = ctx.createLinearGradient(vx - 14, 0, vx + 14, 0);
+      grad.addColorStop(0, "rgba(255, 107, 53, 0)");
+      grad.addColorStop(0.5, "rgba(255, 120, 60, 0.75)");
+      grad.addColorStop(1, "rgba(255, 107, 53, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(vx - 14, 0, 28, height - 40);
+    } else {
+      ctx.strokeStyle = "rgba(255, 150, 90, 0.25)";
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(vx, 0);
+      ctx.lineTo(vx, height - 40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+}
+
 function drawMines(time) {
   ctx.save();
   for (const mine of mines) {
@@ -1435,6 +1497,7 @@ function loop(now) {
   drawSwitchesAndBarrier(time);
   drawCollectibles(time);
   drawFinishPoint(time);
+  drawChampionshipHazards(time);
   drawMines(time);
   drawPropBubbles();
   drawSubmarine();
